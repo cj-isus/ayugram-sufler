@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>Суфлёр · Концепция для AyuGram</title>
+<style>
+* { box-sizing: border-box }
+:root { --canvas:#153a36; --ink:#153c36; --accent:#285d48; --lime:#d7edd0; --line:#cedbd5; --paper:#fcfdfa; --quiet:#596b63; font-family:Inter,"Segoe UI",Arial,sans-serif; color:var(--ink) }
+body { margin:0; background:var(--canvas); background-image:radial-gradient(ellipse at 68% 50%,#234e45,transparent 63%); min-height:100vh; min-height:100dvh }
+button,textarea,select { font:inherit }
+button,select { cursor:pointer }
+button { touch-action:manipulation; color:inherit }
+button:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible { outline:3px solid #dc993d; outline-offset:3px }
+[hidden] { display:none !important }
+.stage { max-width:1190px; margin:auto; display:grid; grid-template-columns:minmax(280px,.85fr) minmax(420px,1.15fr); gap:clamp(38px,7.5vw,110px); align-items:center; padding:clamp(24px,4.5vh,60px) clamp(24px,4vw,70px); min-height:100vh; min-height:100dvh }
+.intro { color:#f4f1df }
+.brand { display:flex; align-items:center; gap:12px; font-size:13px; font-weight:600; letter-spacing:.02em; color:#d0e0cf }
+.mark { width:35px; height:29px; border:2px solid currentColor; border-radius:11px 11px 11px 3px; position:relative; display:grid; place-items:center; flex:none; color:#d9efbd }
+.mark::before,.mark::after { content:""; position:absolute; width:3px; border-radius:3px; background:currentColor; transform:rotate(16deg) }
+.mark::before { height:9px; margin-left:-6px; margin-top:2px }
+.mark::after { height:13px; margin-left:5px; margin-top:-2px }
+h1 { font:normal clamp(4rem,1rem + 6vw,7.1rem)/1.11 "Palatino Linotype",Georgia,serif; letter-spacing:-.065em; margin:27px 0 17px; padding-right:.08em }
+.lead { font-size:clamp(1.07rem,.7rem + .8vw,1.35rem); line-height:1.5; color:#dce4d6; margin:0; max-width:33ch }
+.scenario-list { display:grid; margin-top:clamp(24px,4vh,48px); border-top:1px solid #50706a }
+.scenario { border:0; padding:15px 1px 16px; background:transparent; border-bottom:1px solid #50706a; text-align:left; display:grid; grid-template-columns:28px 1fr 26px; align-items:center; gap:10px; color:#dcdfd4 }
+.scenario:hover,.scenario[aria-pressed=true] { color:#e2f5bd }
+.scenario[aria-pressed=true] .mode-icon { color:#183d31; background:#dbedba; border-color:#dbedba }
+.scenario[aria-pressed=true] .arrow { visibility:visible }
+.mode-icon { display:grid; place-items:center; width:26px; height:26px; border:1px solid #8aab98; border-radius:9px; font-size:16px; line-height:1; font-weight:600 }
+.mode-text { font-size:16px; font-weight:600 }
+.mode-text small { display:block; font-size:13px; font-weight:400; margin-top:4px; color:#c0d1c4 }
+.arrow { visibility:hidden; font-size:20px; text-align:right }
+.phone-wrap { width:100%; max-width:505px; justify-self:center }
+.device { border:1px solid #c5d7c9; border-radius:29px; background:var(--paper); box-shadow:0 24px 65px #092b2457; overflow:hidden }
+.chat-head { display:flex; align-items:center; padding:13px 21px; gap:12px; border-bottom:1px solid var(--line); background:#fdfefb }
+.avatar { border-radius:50%; width:44px; height:44px; overflow:hidden; position:relative; flex:none; background:linear-gradient(#97bdaf 0 55%,#427a66 55%) }
+.avatar::before,.avatar::after { content:""; position:absolute; display:block; width:42px; height:22px; top:23px; background:#668e6f; border-radius:55% 60% 0 0; transform:rotate(-24deg); left:-6px }
+.avatar::after { top:28px; left:13px; background:#305a4d; transform:rotate(-18deg) }
+.sun { position:absolute; width:9px; height:9px; left:24px; top:9px; background:#f1eab9; border-radius:50% }
+.chat-title { font-weight:700; font-size:16px; line-height:1.25; margin:0 }
+.chat-sub,.demo-label { font-size:12px; color:var(--quiet) }
+.demo-label { margin-left:auto }
+.messages { padding:16px clamp(12px,2.3vw,23px) 18px; background-color:#e5eee7; background-image:radial-gradient(#658d721c .8px, transparent .9px); background-size:8px 8px; display:grid; gap:7px }
+.bubble { max-width:90%; width:fit-content; background:#fff; border-radius:13px 13px 13px 3px; padding:7px 12px 8px; box-shadow:0 1px 2px #264b3715; color:#1e3029; scroll-margin-top:15px }
+.bubble .name { display:block; font-size:12px; font-weight:700; line-height:1.4 }
+.name.lena { color:#416a52 } .name.ilya { color:#775b9a } .name.masha { color:#a7523b }
+.bubble p { margin:1px 0 0; font-size:14px; line-height:1.4; display:inline }
+time { font-size:10px; color:#68796e; margin-left:8px; white-space:nowrap }
+.bubble.located { outline:3px solid #7c9955; outline-offset:2px }
+.mention-options { padding:10px 16px; background:#f3f6ef; border-bottom:1px solid var(--line) }
+.mention-options .question-label { margin-bottom:5px }
+.mention-options .modes { margin:0; grid-template-columns:1fr 1.7fr }
+.message-reply { display:block; background:none; border:0; padding:6px 1px 1px; font-size:12px; font-weight:600; color:#386447 }
+.reply-to { padding:8px 14px; background:#edf4e7; border-top:1px solid var(--line); font-size:12px; display:flex; align-items:center; justify-content:space-between }
+.reply-to button { background:transparent; color:var(--quiet); border:0; padding:3px 7px; font-size:16px }
+.sheet { padding:16px clamp(15px,2vw,22px); background:var(--paper); border-top:1px solid var(--line) }
+.sheet-head { display:flex; gap:9px; align-items:center; margin-bottom:11px }
+.sheet-head .mark { color:var(--accent); width:25px; height:22px; border-radius:8px 8px 8px 2px }
+.sheet-title { margin:0; font-size:18px; font-weight:700; letter-spacing:-.035em }
+.context { margin-left:auto; font-size:12px; white-space:nowrap; color:var(--quiet) }
+.modes { background:#e8eee8; border-radius:10px; padding:3px; display:grid; grid-template-columns:1fr 1fr; margin-bottom:10px }
+.tab { border:0; border-radius:8px; color:#486356; background:transparent; font-weight:600; padding:7px 2px; font-size:13px }
+.tab[aria-pressed=true] { color:var(--ink); background:white; box-shadow:0 1px 4px #30534420 }
+.result { margin:0 0 9px; font-size:16px; line-height:1.43; letter-spacing:-.01em }
+.variants { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 6px }
+.variant { color:#4a6353; background:#f4f7f0; border:1px solid #cad7c8; border-radius:20px; font-size:12px; min-height:28px; padding:3px 10px }
+.variant[aria-pressed=true] { color:#214c32; background:#dfedd6; border-color:#8fa88a }
+.action-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap }
+.source-button { font-weight:600; background:none; padding:9px 0; border:0; color:#42694f; text-decoration:underline; text-underline-offset:3px; text-decoration-color:#a9bcad; font-size:12px }
+.primary { border:1px solid transparent; color:white; background:#2c624b; border-radius:10px; font-size:13px; font-weight:600; min-height:38px; padding:7px 15px }
+.primary:hover { background:#1f4c38 }
+.facts { border-left:2px solid #a9be9b; margin:4px 0 0; padding:3px 0 2px 10px; font-size:13px; color:#475c4e; line-height:1.45 }
+.facts p { margin:2px 0 }
+.ref { background:none; border:0; color:#2f5d42; text-decoration:underline; padding:1px; font:inherit }
+.question-label { font-size:12px; color:var(--quiet); display:block; margin:0 0 4px }
+select { width:100%; border:1px solid #b9cbbd; background:#fff; color:var(--ink); padding:7px 9px; border-radius:8px; font-size:14px; margin-bottom:9px }
+.prompt { border-top:1px solid var(--line); padding:16px 19px; background:#f5f9ef }
+.prompt strong { display:block; margin-bottom:4px; font-size:16px }
+.prompt p { margin:0 0 12px; color:var(--quiet); font-size:13px; line-height:1.4 }
+.small { border:0; border-radius:8px; padding:9px; background:transparent; color:#496254; font-size:13px }
+.compose { display:flex; align-items:center; gap:9px; padding:10px 14px; border-top:1px solid var(--line); background:#f2f5ef }
+textarea { width:100%; min-width:0; resize:vertical; border:1px solid #cdd9cd; background:white; border-radius:13px; padding:10px 12px; color:var(--ink); min-height:42px; max-height:165px; height:42px; line-height:1.4; font-size:14px }
+textarea::placeholder { color:#637365 }
+.invoke { min-width:42px; min-height:42px; display:grid; place-items:center; border:1px solid #bdcebc; border-radius:13px; background:#e3eddc }
+.invoke .mark { color:#315e42; transform:scale(.7) }
+.status { margin:0; padding:0 16px 9px; background:#f2f5ef; font-size:12px; color:var(--quiet) }
+.status:empty { display:none }
+@media(max-width:760px) {
+  .stage { display:flex; flex-direction:column; gap:12px; min-height:100dvh; padding:12px 10px 20px }
+  .intro,.phone-wrap { width:min(100%,505px) }
+  .intro { display:grid; grid-template-columns:1fr auto; align-items:center }
+  .brand { order:1; font-size:11px } .brand .mark { display:none }
+  h1 { margin:0; padding:0; font-size:30px; letter-spacing:-.045em; grid-column:1; grid-row:1 }
+  .lead { display:none }
+  .scenario-list { order:2; grid-column:1/-1; display:flex; border:0; scrollbar-width:thin; margin-top:9px; gap:4px }
+  .scenario { display:block; flex:1; text-align:center; border:1px solid #68847a; padding:6px 3px; min-height:34px; border-radius:8px; line-height:1.1 }
+  .scenario[aria-pressed=true] { background:#deebc9; color:#234337; border-color:#deebc9 }
+  .mode-icon,.mode-text small,.arrow { display:none }
+  .mode-text { font-size:12px }
+  .device { border-radius:18px }
+  .messages { padding:12px 13px }
+}
+@media(max-width:380px) { .chat-head {padding:10px} .messages {padding:10px} .bubble {max-width:96%} .sheet {padding:12px} .scenario:last-child {flex:1.2} }
+@media(prefers-reduced-motion:no-preference) { button {transition:background-color .15s ease} }
+</style>
+</head>
+<body>
+<main class="stage">
+  <section class="intro" aria-label="Концепция и сценарии">
+    <div class="brand"><span class="mark" aria-hidden="true"></span> Концепция для AyuGram</div>
+    <h1>Суфлёр</h1>
+    <p class="lead">Когда хочется включиться в разговор, задать точный вопрос или разобраться, о чём договорились.</p>
+    <nav class="scenario-list" aria-label="Сценарии макета">
+      <button class="scenario" id="scene-reply" aria-pressed="true"><span class="mode-icon" aria-hidden="true">↗</span><span class="mode-text">Что ответить<small>Подобрать реплику по переписке</small></span><span class="arrow" aria-hidden="true">→</span></button>
+      <button class="scenario" id="scene-ask" aria-pressed="false"><span class="mode-icon" aria-hidden="true">?</span><span class="mode-text">Спросить<small>Разобрать разговор для себя</small></span><span class="arrow" aria-hidden="true">→</span></button>
+      <button class="scenario" id="scene-mention" aria-pressed="false"><span class="mode-icon" aria-hidden="true">@</span><span class="mode-text">При обращении<small>Увидеть подсказку, когда позвали в чат</small></span><span class="arrow" aria-hidden="true">→</span></button>
+    </nav>
+  </section>
+  <div class="phone-wrap">
+    <section class="device" aria-labelledby="chat-title">
+      <header class="chat-head"><div class="avatar" aria-hidden="true"><i class="sun"></i></div><div><h2 class="chat-title" id="chat-title">Продуктовая кухня</h2><span class="chat-sub">4 участника</span></div><span class="demo-label">Демочат</span></header>
+      <div class="mention-options" id="mention-options" hidden><span class="question-label" id="mention-label">Когда подсказывать в этом демочате</span><div class="modes" role="group" aria-labelledby="mention-label"><button class="tab" id="mention-on-demand" aria-pressed="true">По нажатию</button><button class="tab" id="mention-on-reply" aria-pressed="false">Когда я нажму «Ответить»</button></div></div>
+      <div class="messages" aria-label="Переписка">
+        <article class="bubble" id="msg-1" tabindex="-1"><b class="name lena">Лена</b><p>После редизайна заказов стало больше.</p><time>12:41</time></article>
+        <article class="bubble" id="msg-2" tabindex="-1"><b class="name ilya">Илья</b><p>Мы в ту же неделю рекламу запустили.</p><time>12:42</time></article>
+        <article class="bubble" id="msg-3" tabindex="-1"><b class="name masha">Маша</b><p><span id="address" hidden>Саш, как думаешь? </span>Значит, редизайн оставляем?</p><time>12:43</time><button class="message-reply" id="reply-masha" hidden>↩ Ответить Маше</button></article>
+      </div>
+      <section class="prompt" id="prompt" hidden><strong>Маша обратилась к вам</strong><p>Суфлёр может предложить ответ по этим трём сообщениям.</p><button class="primary" id="show-idea">Подсказать ответ</button> <button class="small" id="dismiss">Скрыть</button></section>
+      <section class="sheet" id="sheet" aria-labelledby="sheet-title">
+        <div class="sheet-head"><span class="mark" aria-hidden="true"></span><h2 class="sheet-title" id="sheet-title">Суфлёр</h2><span class="context">В контексте · 3 сообщения</span></div>
+        <div class="modes" role="group" aria-label="Действие"><button class="tab" id="tab-reply" aria-pressed="true">Что ответить</button><button class="tab" id="tab-ask" aria-pressed="false">Спросить</button></div>
+        <div id="question-wrap" hidden><label class="question-label" for="question">Вопрос для примера</label><select id="question"><option value="missing">Что мы пока не знаем?</option><option value="decision">О чём уже договорились?</option></select></div>
+        <p class="result" id="result" tabindex="-1" aria-live="polite">А мы смотрели, какая доля посетителей оформляла заказ до и после? Реклама ведь тоже стартовала на той неделе.</p>
+        <div class="variants" id="variants" role="group" aria-label="Изменить реплику"><button class="variant" id="shorter" aria-pressed="false">Короче</button><button class="variant" id="softer" aria-pressed="false">Мягче</button></div>
+        <div class="action-row"><button id="sources" class="source-button" aria-expanded="false" aria-controls="facts">На чём основано?</button><button id="insert" class="primary">Вставить в черновик</button></div>
+        <div class="facts" id="facts" hidden></div>
+      </section>
+      <div class="reply-to" id="reply-to" hidden><span>Ответ Маше · «Значит, редизайн оставляем?»</span><button id="cancel-reply" aria-label="Отменить ответ Маше">×</button></div>
+      <div class="compose"><button class="invoke" id="open-sheet" aria-label="Открыть суфлёр" title="Открыть суфлёр"><span class="mark" aria-hidden="true"></span></button><textarea id="draft" placeholder="Сообщение" aria-label="Черновик сообщения" rows="1"></textarea></div>
+      <p id="status" class="status" role="status"></p>
+    </section>
+  </div>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+const replies = {
+  normal:'А мы смотрели, какая доля посетителей оформляла заказ до и после? Реклама ведь тоже стартовала на той неделе.',
+  shorter:'А доля посетителей с заказом тоже выросла? Мы ведь ещё и рекламу запустили.',
+  softer:'Может, сначала посмотрим, какая доля посетителей делала заказ до и после? Тогда будет проще обсудить редизайн.'
+};
+const answers = {
+  missing:'Мы не знаем, выросла ли доля посетителей, которые сделали заказ. Илья напомнил, что в ту же неделю запустили рекламу. По этим сообщениям причину роста заказов определить нельзя.',
+  decision:'Решение пока открыто. Маша спросила, оставлять ли редизайн, и в выбранных сообщениях никто ещё не ответил.'
+};
+let scene = 'reply';
+let mode = 'reply';
+let variant = 'normal';
+let mentionTrigger = 'on-demand';
+const draft = byId('draft');
+const sourceText = {
+  growth: [1, 'Лена', ' заметила рост числа заказов.'],
+  ads: [2, 'Илья', ' упомянул запуск рекламы.'],
+  decision: [3, 'Маша', ' спросила, оставлять ли редизайн.']
+};
+function setPressed(id, value) { byId(id).setAttribute('aria-pressed', String(value)); }
+function selectVariant(next) {
+  variant = next;
+  for (const key of ['shorter','softer']) setPressed(key,variant === key);
+  byId('result').textContent = replies[variant];
+}
+function clearHighlight() { document.querySelectorAll('.located').forEach(node => node.classList.remove('located')); }
+function showSources(show) {
+  byId('facts').hidden = !show;
+  byId('sources').setAttribute('aria-expanded',String(show));
+  if (!show) clearHighlight();
+}
+function fillSources() {
+  const decision = mode === 'ask' && byId('question').value === 'decision';
+  const keys = decision ? ['decision'] : ['growth','ads'];
+  byId('facts').replaceChildren();
+  for (const key of keys) {
+    const [id, name, detail] = sourceText[key];
+    const p = document.createElement('p');
+    const button = document.createElement('button');
+    button.className = 'ref'; button.textContent = name;
+    button.setAttribute('aria-label','Перейти к сообщению: ' + name);
+    button.addEventListener('click',() => {
+      clearHighlight();
+      const message = byId('msg-' + id);
+      message.classList.add('located'); message.focus({ preventScroll:true }); message.scrollIntoView({block:'nearest'});
+    });
+    p.append(button,detail); byId('facts').append(p);
+  }
+  if (!decision) {
+    const p = document.createElement('p'); p.textContent = 'Влияние рекламы на заказы — предположение.'; byId('facts').append(p);
+  }
+}
+function selectMode(next) {
+  mode = next;
+  setPressed('tab-reply',mode === 'reply'); setPressed('tab-ask',mode === 'ask');
+  byId('question-wrap').hidden = mode !== 'ask'; byId('insert').hidden = mode !== 'reply';
+  byId('variants').hidden = mode !== 'reply';
+  if (mode === 'reply') selectVariant('normal');
+  else byId('result').textContent = answers[byId('question').value];
+  byId('status').textContent = ''; fillSources(); showSources(false);
+}
+function openPanel(next) {
+  byId('sheet').hidden = false; byId('prompt').hidden = true; selectMode(next);
+}
+function selectTrigger(next) {
+  mentionTrigger = next;
+  for (const key of ['on-demand','on-reply']) setPressed('mention-' + key,key === next);
+  byId('prompt').hidden = next !== 'on-demand'; byId('reply-masha').hidden = next !== 'on-reply';
+  byId('sheet').hidden = true; byId('reply-to').hidden = true;
+  byId('status').textContent = ''; showSources(false);
+}
+function selectScene(next) {
+  scene = next;
+  for (const key of ['reply','ask','mention']) setPressed('scene-' + key,key === scene);
+  byId('address').hidden = scene !== 'mention'; byId('mention-options').hidden = scene !== 'mention';
+  byId('reply-to').hidden = true; byId('reply-masha').hidden = true;
+  byId('status').textContent = ''; showSources(false);
+  if (scene === 'mention') {
+    selectTrigger(mentionTrigger);
+  } else openPanel(scene);
+}
+for (const key of ['reply','ask','mention']) byId('scene-' + key).addEventListener('click',() => selectScene(key));
+for (const key of ['on-demand','on-reply']) byId('mention-' + key).addEventListener('click',() => selectTrigger(key));
+for (const key of ['shorter','softer']) byId(key).addEventListener('click',() => selectVariant(variant === key ? 'normal' : key));
+byId('reply-masha').addEventListener('click',() => {
+  byId('reply-to').hidden = false; openPanel('reply'); byId('result').focus();
+});
+byId('cancel-reply').addEventListener('click',() => { byId('reply-to').hidden = true; draft.focus(); });
+for (const key of ['reply','ask']) byId('tab-' + key).addEventListener('click',() => {
+  if (scene === 'mention') selectMode(key); else selectScene(key);
+});
+byId('show-idea').addEventListener('click',() => { openPanel('reply'); byId('tab-reply').focus(); });
+byId('dismiss').addEventListener('click',() => { byId('prompt').hidden = true; byId('open-sheet').focus(); });
+byId('open-sheet').addEventListener('click',() => { openPanel(scene === 'ask' ? 'ask' : 'reply'); byId(mode === 'ask' ? 'tab-ask' : 'tab-reply').focus(); });
+byId('question').addEventListener('change',() => selectMode('ask'));
+byId('sources').addEventListener('click',() => showSources(byId('facts').hidden));
+byId('insert').addEventListener('click',() => {
+  const reply = replies[variant];
+  const position = draft.selectionEnd;
+  const before = draft.value.slice(0,position), after = draft.value.slice(position);
+  const prefix = before && !/\s$/.test(before) ? ' ' : '';
+  const suffix = after && !/^[\s.,!?;:]/.test(after) ? ' ' : '';
+  draft.setRangeText(prefix + reply + suffix,position,position,'end');
+  byId('sheet').hidden = true; clearHighlight(); draft.focus();
+  resizeDraft(); byId('status').textContent = 'Реплика в черновике. Можно отредактировать.';
+});
+function resizeDraft() { draft.style.height = '42px'; draft.style.height = Math.min(165,Math.max(42,draft.scrollHeight + 2)) + 'px'; }
+draft.addEventListener('input',resizeDraft);
+fillSources();
+</script>
+</body>
+</html>

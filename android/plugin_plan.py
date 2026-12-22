@@ -28,15 +28,53 @@ _AP_USAGE = "https://chatgpt.com/settings/usage"
 _AP_SCOPE = "chatgpt.tokens.use.direct"
 _AP_NAME = "Умник Суфлёр"
 _AP_KEY = "ru.ayugram.plugin.umniksufler.plan.v1"
-_AP_SIGNIN = "Нажмите «Продолжить с ChatGPT» и разрешите использование плана."
+_AP_SIGNIN = "Нажмите «Открыть вход OpenAI» и разрешите использование плана."
 _ap_lifecycle = threading.Lock()
 _ap_generation = threading.Event()
 _ap_worker = threading.local()
 _ap_logging_out = None
+_REASONING_EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+
+def _ap_stage(cancelled, text, timeout=30):
+    callback = getattr(cancelled, "stage", None)
+    if callable(callback):
+        callback(text, timeout)
+
+
+def _ap_reasoning(body, model, cancelled):
+    wanted = getattr(cancelled, "effort", "low")
+    if wanted not in _REASONING_EFFORTS:
+        wanted = "low"
+    levels = model.get("supported_reasoning_levels", model.get("supported_reasoning_efforts"))
+    if isinstance(levels, (list, tuple)):
+        names = [entry.get("effort") if isinstance(entry, dict) else entry for entry in levels]
+        available = [e for e in _REASONING_EFFORTS if e in names]
+        if not available:
+            if hasattr(cancelled, "actual_effort"):
+                cancelled.actual_effort = None
+            return
+        if wanted not in available:
+            # Prefer the nearest lower supported level to avoid unintended high usage.
+            rank = _REASONING_EFFORTS.index(wanted)
+            lower = [e for e in available if _REASONING_EFFORTS.index(e) <= rank]
+            wanted = lower[-1] if lower else available[0]
+    body["reasoning"] = {"effort": wanted}
+    if hasattr(cancelled, "actual_effort"):
+        cancelled.actual_effort = wanted
+
+
+def _ap_reply_timeout(cancelled):
+    level = getattr(cancelled, "actual_effort", "low")
+    return {"low": 75, "medium": 105, "high": 150, "xhigh": 210, "max": 300}.get(level, 90)
 
 
 class PlanError(RuntimeError):
     """Display-safe error. Never expose response bodies, tokens, or browser callback URLs."""
+
+
+class PlanLoginRequired(PlanError):
+    """The saved grant was rejected. Offer sign-in without deleting the user's session."""
 
 
 def plan_start():
@@ -106,16 +144,16 @@ def _ap_lock(*, wait=False):
             fcntl.flock(file.fileno(), fcntl.LOCK_UN)
 
 
-def _ap_key(create):
+def _ap_key(create, alias=_AP_KEY):
     keys = _ap_j("java.security.KeyStore").getInstance("AndroidKeyStore")
     keys.load(None)
-    if keys.containsAlias(_AP_KEY):
-        return keys.getKey(_AP_KEY, None)
+    if keys.containsAlias(alias):
+        return keys.getKey(alias, None)
     if not create:
         raise PlanError("Ключ Android для этого подключения недоступен.")
     props = _ap_j("android.security.keystore.KeyProperties")
     spec = _ap_j("android.security.keystore.KeyGenParameterSpec").Builder(
-        _AP_KEY, props.PURPOSE_ENCRYPT | props.PURPOSE_DECRYPT)
+        alias, props.PURPOSE_ENCRYPT | props.PURPOSE_DECRYPT)
     spec.setBlockModes([props.BLOCK_MODE_GCM])
     spec.setEncryptionPaddings([props.ENCRYPTION_PADDING_NONE])
     spec.setKeySize(256)
@@ -172,19 +210,31 @@ def plan_status():
 
 
 def _ap_problem(status, code=None):
+    # A rejected request is not proof of an expired grant or a subscription problem.
+    # Use known codes only. An upstream error body may contain private details.
+    if code == "unsupported_country_region_territory":
+        return PlanError("OpenAI недоступен в регионе, который сервис определил для этого подключения.")
     if status == 429 or code == "subscription_sharing_usage_limit_exceeded":
         return PlanError("Достигнут лимит ChatGPT. Управление лимитами: " + _AP_USAGE)
-    if code == "subscription_sharing_usage_unavailable" or status == 403:
-        return PlanError("ChatGPT не разрешил использовать план. Проверьте разрешение и тариф.")
+    if code in ("subscription_sharing_usage_unavailable", "subscription_sharing_user_unavailable"):
+        return PlanError("OpenAI временно не может проверить доступ к плану. Попробуйте позже.")
+    if code == "subscription_sharing_user_not_eligible":
+        return PlanError("Для этого аккаунта или рабочего пространства недоступно использование плана ChatGPT в приложении.")
+    if code == "subscription_sharing_route_not_supported":
+        return PlanError("OpenAI не поддерживает этот запрос через план ChatGPT. Проверьте версию плагина.")
+    if code in ("chatpass_v2_scope_not_authorized", "chatpass_v2_invalid_authorization_context"):
+        return PlanError("У Суфлёра нет разрешения OpenAI на это действие. Проверьте права подключения.")
+    if status == 403:
+        return PlanError("OpenAI отклонил запрос (HTTP 403). Проверьте доступность сервиса в регионе и права подключения.")
     if status == 401 or code in ("invalid_grant", "invalid_token", "invalid_client"):
-        return PlanError("Подключение истекло или отозвано. " + _AP_SIGNIN)
+        return PlanLoginRequired("Подключение истекло или отозвано. " + _AP_SIGNIN)
     if status == 200:
         return PlanError("OpenAI прервал генерацию до готового ответа.")
     return PlanError(f"OpenAI не завершил запрос (HTTP {status}).")
 
 
 @contextmanager
-def _ap_request(method, url, **kwargs):
+def _ap_request(method, url, *, cancelled=None, **kwargs):
     # Bundled in the Full plugin SDK; SSL verification remains enabled.
     import requests as plan_requests
     _ap_live()
@@ -193,16 +243,37 @@ def _ap_request(method, url, **kwargs):
     with plan_requests.Session() as session:
         session.trust_env = False
         try:
-            with session.request(method, url, allow_redirects=False, timeout=(12, 60), **kwargs) as response:
+            def open_request():
+                _ap_live()
+                _ap_check_cancelled(cancelled)
+                read_timeout = _ap_reply_timeout(cancelled) if url == _AP_API + "/responses" else 30
+                return session.request(method, url, allow_redirects=False, timeout=(12, read_timeout), **kwargs)
+            try:
+                pending = open_request()
+            except (plan_requests.ConnectionError, plan_requests.Timeout) as exc:
+                # Retry a read-only catalog lookup once during a network handover.
+                # A POST or a partially read stream must never be replayed.
+                if (method != "GET" or url != _AP_API + "/models" or
+                        isinstance(exc, (plan_requests.exceptions.SSLError, plan_requests.exceptions.ProxyError))):
+                    raise
+                wait = cancelled if cancelled is not None else _ap_worker.epoch
+                wait.wait(.6)
+                pending = open_request()
+            with pending as response:
                 if not 200 <= response.status_code < 300:
                     try:
-                        error = response.json().get("error")
+                        document = response.json()
+                        error = document.get("error") or document
                     except (ValueError, AttributeError):
                         error = None
                     code = error.get("code") if isinstance(error, dict) else error
                     raise _ap_problem(response.status_code, code)
                 yield response
+        except plan_requests.exceptions.SSLError:
+            raise PlanError("Не удалось проверить защищённое соединение с OpenAI. Проверьте сеть и время на телефоне.") from None
         except plan_requests.RequestException:
+            if method == "GET" and url == _AP_API + "/models":
+                raise PlanError("Не удалось получить список моделей. Проверьте соединение и повторите запрос.") from None
             raise PlanError("Не удалось связаться с OpenAI. Проверьте соединение.") from None
 
 
@@ -283,7 +354,12 @@ def _ap_credentials(reply, previous=None):
             "scopes": reply["scope"].split() if isinstance(reply.get("scope"), str) else previous.get("scopes", [])}
 
 
-def _ap_browser(state, open_url, nonce, verifier):
+def _ap_check_cancelled(cancelled):
+    if cancelled is not None and cancelled.is_set():
+        raise PlanError("Операция суфлёра отменена.")
+
+
+def _ap_browser(state, open_url, nonce, verifier, cancelled=None):
     transaction = secrets.token_urlsafe(32)
     result = {}
 
@@ -329,13 +405,16 @@ def _ap_browser(state, open_url, nonce, verifier):
         if not state.get("client_id"):
             params["agent_name_hint"] = _AP_NAME
         _ap_live()
+        _ap_check_cancelled(cancelled)
         if open_url(_AP_ISSUER + "/api/accounts/authorize?" + urlencode(params)) is False:
             raise PlanError("Не удалось открыть системный браузер.")
         deadline = time.monotonic() + 300
         while not result and time.monotonic() < deadline:
             _ap_live()
+            _ap_check_cancelled(cancelled)
             server.handle_request()
     _ap_live()
+    _ap_check_cancelled(cancelled)
     if not result:
         raise PlanError("Истекло время ожидания входа.")
     if result.get("error") or not result.get("code"):
@@ -346,14 +425,15 @@ def _ap_browser(state, open_url, nonce, verifier):
     return client, result["code"], callback
 
 
-def plan_login(open_url):
+def plan_login(open_url, cancelled=None):
     with _ap_operation(), _ap_lock():
+        _ap_check_cancelled(cancelled)
         state = _ap_load()
         if not state.get("host_id"):
             state["host_id"] = uuid.uuid4().urn
             _ap_save(state)
         nonce, verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(64)
-        client, code, callback = _ap_browser(state, open_url, nonce, verifier)
+        client, code, callback = _ap_browser(state, open_url, nonce, verifier, cancelled)
         state["client_id"] = client
         _ap_save(state)
         reply = _ap_json("POST", _AP_ISSUER + "/api/accounts/oauth/token", data={
@@ -375,10 +455,10 @@ def _ap_access_token():
         state = _ap_load()
         creds = state.get("credentials", {})
         if _AP_SCOPE not in creds.get("scopes", []):
-            raise PlanError(_AP_SIGNIN)
+            raise PlanLoginRequired(_AP_SIGNIN)
         if state.get("pending_refresh") or creds["expires_at"] <= time.time() + 30:
             if not creds.get("refresh_token"):
-                raise PlanError(_AP_SIGNIN)
+                raise PlanLoginRequired(_AP_SIGNIN)
             pending = state.get("pending_refresh")
             if not pending:
                 reply = _ap_json("POST", _AP_ISSUER + "/api/accounts/oauth/token", data={
@@ -394,11 +474,11 @@ def _ap_access_token():
             state.pop("pending_refresh", None)
             _ap_save(state)
             if _AP_SCOPE not in creds["scopes"]:
-                raise PlanError(_AP_SIGNIN)
+                raise PlanLoginRequired(_AP_SIGNIN)
         return creds["access_token"]
 
 
-def _ap_collect(lines):
+def _ap_collect(lines, cancelled=None):
     parts, event = [], []
 
     def consume():
@@ -406,6 +486,8 @@ def _ap_collect(lines):
             item = json.loads("\n".join(event))
             kind = item["type"]
             if kind == "response.output_text.delta":
+                if not parts:
+                    _ap_stage(cancelled, "Получаю ответ", _ap_reply_timeout(cancelled))
                 parts.append(item["delta"])
             elif kind in ("error", "response.failed", "response.incomplete"):
                 error = item.get("response", {}).get("error") or item.get("error") or item
@@ -416,6 +498,7 @@ def _ap_collect(lines):
 
     for raw in lines:
         _ap_live()
+        _ap_check_cancelled(cancelled)
         line = raw.decode("utf-8")
         if line.startswith("data:"):
             event.append(line[5:].lstrip(" "))
@@ -432,20 +515,41 @@ def _ap_collect(lines):
     return result
 
 
-def plan_generate(user_json, instructions):
+def _ap_model(headers, cancelled):
+    _ap_stage(cancelled, "Подключаюсь к GPT", 24)
+    catalog = _ap_json("GET", _AP_API + "/models", headers=headers, cancelled=cancelled)
+    model = next((m for m in catalog.get("models", [])
+                  if m.get("visibility") == "list" and m.get("slug")), None)
+    if not model:
+        raise PlanError("Для этого плана не найдена доступная модель.")
+    return model
+
+
+def _ap_http_reply(headers, model, user_json, instructions, cancelled):
+    """Use the current operation's model and credentials, never a parent ID over HTTP."""
+    _ap_check_cancelled(cancelled)
+    payload = {"model": model["slug"], "input": [{"role": "user", "content": user_json}],
+               "stream": True, "store": False, "instructions": instructions}
+    _ap_reasoning(payload, model, cancelled)
+    _ap_stage(cancelled, "Готовлю ответ", _ap_reply_timeout(cancelled))
+    with _ap_request("POST", _AP_API + "/responses", headers=headers, json=payload,
+                     stream=True, cancelled=cancelled) as response:
+        return _ap_collect(response.iter_lines(), cancelled)
+
+
+def plan_generate(user_json, instructions, cancelled=None, *, include_model=False):
     with _ap_operation():
+        _ap_check_cancelled(cancelled)
         if not isinstance(user_json, str) or not user_json.strip():
             raise PlanError("Введите свой вопрос или черновик.")
+        _ap_stage(cancelled, "Проверяю вход", 25)
         headers = {"Authorization": "Bearer " + _ap_access_token()}
-        catalog = _ap_json("GET", _AP_API + "/models", headers=headers)
-        model = next((m["slug"] for m in catalog.get("models", [])
-                      if m.get("visibility") == "list" and m.get("slug")), None)
-        if not model:
-            raise PlanError("Для этого плана не найдена доступная модель.")
-        payload = {"model": model, "input": [{"role": "user", "content": user_json}],
-                   "stream": True, "store": False, "instructions": instructions}
-        with _ap_request("POST", _AP_API + "/responses", headers=headers, json=payload, stream=True) as response:
-            return _ap_collect(response.iter_lines())
+        _ap_check_cancelled(cancelled)
+        model = _ap_model(headers, cancelled)
+        answer = _ap_http_reply(headers, model, user_json, instructions, cancelled)
+        if include_model:
+            return model.get("display_name") or model["slug"], answer
+        return answer
 
 
 def plan_logout():

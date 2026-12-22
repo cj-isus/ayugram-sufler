@@ -1,13 +1,16 @@
 """Synthetic provider tests on the development PC. No real accounts, network provider, or phone."""
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, ExitStack, nullcontext
 import copy
 import hashlib
 import json
 import threading
 import time
+import sys
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 import urllib.request
 from urllib.parse import parse_qs, urlencode, urlsplit
 
@@ -20,6 +23,121 @@ import plugin_plan as plan
 
 def encoded(value):
     return base64.urlsafe_b64encode(value).rstrip(b"=").decode()
+
+
+class NetworkTest(unittest.TestCase):
+    def setUp(self):
+        class Offline(Exception):
+            pass
+        class BadTLS(Offline):
+            pass
+        self.offline = Offline
+        self.bad_tls = BadTLS
+        module = SimpleNamespace(Session=MagicMock(), Timeout=Offline, ConnectionError=Offline,
+                                 RequestException=Offline,
+                                 exceptions=SimpleNamespace(SSLError=BadTLS, ProxyError=BadTLS))
+        self.enterContext(patch.dict(sys.modules, {"requests": module}))
+        self.session = module.Session.return_value.__enter__.return_value
+        plan.plan_start()
+        self.addCleanup(plan.plan_stop)
+        self.enterContext(plan._ap_operation())
+
+    def test_short_network_handover_retries_only_the_catalog(self):
+        response = MagicMock()
+        response.__enter__.return_value.status_code = 200
+        self.session.request.side_effect = [self.offline(), response]
+        with plan._ap_request("GET", plan._AP_API + "/models"):
+            pass
+        self.assertEqual(self.session.request.call_count, 2)
+        self.assertFalse(self.session.trust_env)
+        self.assertFalse(self.session.request.call_args.kwargs["allow_redirects"])
+
+    def test_never_retry_post_or_certificate_error(self):
+        for operation, endpoint, problem in [
+                ("POST", plan._AP_API + "/responses", self.offline()),
+                ("POST", plan._AP_ISSUER + "/api/accounts/oauth/token", self.offline()),
+                ("GET", plan._AP_API + "/models", self.bad_tls())]:
+            self.session.request.reset_mock()
+            self.session.request.side_effect = problem
+            with self.assertRaises(plan.PlanError):
+                with plan._ap_request(operation, endpoint):
+                    self.fail("unexpected response")
+            self.session.request.assert_called_once()
+
+    def test_denial_is_specific_without_echoing_details_or_replaying_a_request(self):
+        private = "private-response-details"
+        region = "unsupported_country_region_territory"
+        for status, body, expected in (
+                (403, {"error": {"code": region, "message": private}}, "регионе"),
+                (403, {"code": region}, "регионе"),
+                (403, {"error": {"code": "subscription_sharing_user_not_eligible"}}, "аккаунта"),
+                (403, {"error": {"code": "subscription_sharing_route_not_supported"}}, "не поддерживает"),
+                (403, {"error": {"code": "chatpass_v2_scope_not_authorized"}}, "разрешения"),
+                (403, {"error": {"code": "chatpass_v2_invalid_authorization_context"}}, "разрешения"),
+                (403, {"error": {"code": private, "message": private}}, "HTTP 403"),
+                (403, {"error": {"code": [private]}}, "HTTP 403"),
+                (403, None, "HTTP 403"),
+                (503, {"error": {"code": "subscription_sharing_usage_unavailable"}}, "временно"),
+                (503, {"error": "subscription_sharing_user_unavailable"}, "временно")):
+            with self.subTest(status=status, body=body):
+                self.session.request.reset_mock()
+                response = self.session.request.return_value.__enter__.return_value
+                response.status_code = status
+                response.json.return_value = body
+                response.json.side_effect = ValueError(private) if body is None else None
+                with self.assertRaisesRegex(plan.PlanError, expected) as caught:
+                    plan._ap_json("GET", plan._AP_API + "/models")
+                self.assertNotIsInstance(caught.exception, plan.PlanLoginRequired)
+                self.assertNotIn(private, str(caught.exception))
+                self.assertNotIn("тариф", str(caught.exception))
+                self.session.request.assert_called_once()
+
+    def test_region_error_in_stream_does_not_return_partial_output(self):
+        events = [b'data: {"type":"response.output_text.delta","delta":"partial"}', b'',
+                  b'data: {"type":"response.failed","response":{"error":{"code":"unsupported_country_region_territory"}}}', b'']
+        with self.assertRaisesRegex(plan.PlanError, "регионе"):
+            plan._ap_collect(events)
+
+    def test_cancel_between_attempts(self):
+        cancelled = threading.Event()
+        def disconnected(*args, **kwargs):
+            cancelled.set()
+            raise self.offline()
+        self.session.request.side_effect = disconnected
+        with self.assertRaisesRegex(plan.PlanError, "отменена"):
+            with plan._ap_request("GET", plan._AP_API + "/models", cancelled=cancelled):
+                self.fail("unexpected response")
+        self.session.request.assert_called_once()
+
+    def test_effort_respects_model_catalog_and_uses_responses_api_shape(self):
+        body = {}
+        plan._ap_reasoning(body, {}, None)
+        self.assertEqual(body, {"reasoning": {"effort": "low"}})
+        marker = SimpleNamespace(effort="max", actual_effort=None)
+        plan._ap_reasoning(body, {"supported_reasoning_levels": [{"effort": "low"}, {"effort": "high"}]}, marker)
+        self.assertEqual(body["reasoning"]["effort"], "high")
+        self.assertEqual(marker.actual_effort, "high")
+        self.assertGreater(plan._ap_reply_timeout(marker), plan._ap_reply_timeout(None))
+        body = {}
+        plan._ap_reasoning(body, {"supported_reasoning_levels": []}, marker)
+        self.assertNotIn("reasoning", body)
+        self.assertIsNone(marker.actual_effort)
+        marker.effort = "invalid"
+        plan._ap_reasoning(body, {"supported_reasoning_efforts": ["medium", "max"]}, marker)
+        self.assertEqual(body["reasoning"]["effort"], "medium")
+
+    def test_all_supported_efforts_reach_http(self):
+        for effort in plan._REASONING_EFFORTS:
+            marker = threading.Event()
+            marker.effort = marker.actual_effort = effort
+            with patch.object(plan, "_ap_operation", return_value=nullcontext()), \
+                    patch.object(plan, "_ap_access_token", return_value="sample"), \
+                    patch.object(plan, "_ap_model", return_value={"slug": "test"}), \
+                    patch.object(plan, "_ap_request") as post, patch.object(plan, "_ap_collect", return_value="ok"):
+                plan.plan_generate("example", "rules", marker)
+                self.assertEqual(post.call_args.kwargs["json"]["reasoning"], {"effort": effort})
+                self.assertTrue(post.call_args.kwargs["json"]["stream"])
+                self.assertFalse(post.call_args.kwargs["json"]["store"])
 
 
 class ProviderTest(unittest.TestCase):
@@ -118,6 +236,7 @@ class ProviderTest(unittest.TestCase):
             return nullcontext(None)
         self.assertEqual(url, plan._AP_API + "/responses")
         self.assertEqual(kwargs["json"], {"model": "good", "input": [{"role": "user", "content": "own note"}],
+                                         "reasoning": {"effort": "low"},
                                          "instructions": "write briefly", "store": False, "stream": True})
         lines = [b'data: {"type":"response.output_text.delta","delta":"draft"}', b'']
         if self.kind == "quota":
@@ -153,6 +272,18 @@ class ProviderTest(unittest.TestCase):
         plan.plan_logout()
         self.assertEqual(plan.plan_status(), "login_required")
 
+    def test_probe_uses_completed_live_text_and_the_selected_model(self):
+        plan.plan_login(self.browser)
+        self.browser_thread.join(3)
+        self.assertEqual(plan.plan_generate("own note", "write briefly", include_model=True), ("good", "draft"))
+        self.kind = "interrupted"
+        with self.assertRaisesRegex(plan.PlanError, "прервался"):
+            plan.plan_generate("own note", "write briefly", include_model=True)
+        for status, code in ((401, None), (400, "invalid_grant"), (400, "invalid_token")):
+            self.assertIsInstance(plan._ap_problem(status, code), plan.PlanLoginRequired)
+        for status in (403, 429, 500):
+            self.assertNotIsInstance(plan._ap_problem(status), plan.PlanLoginRequired)
+
     def test_identity_checks_signature_nonce_audience_issuer_time(self):
         self.seen["nonce"] = "expected"
         token = self.signed()
@@ -182,6 +313,32 @@ class ProviderTest(unittest.TestCase):
             self.assertFalse(worker.is_alive())
             self.assertTrue(errors)
             self.assertFalse(self.calls)
+
+    def test_back_from_login_releases_lock_for_an_immediate_retry(self):
+        opened = threading.Event()
+        cancelled = threading.Event()
+        with ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(plan.plan_login, lambda _: opened.set(), cancelled)
+            self.assertTrue(opened.wait(2))
+            cancelled.set()
+            with self.assertRaisesRegex(plan.PlanError, "отменена"):
+                pending.result(timeout=2)
+        self.assertFalse(self.calls)
+        plan.plan_login(self.browser)
+        self.browser_thread.join(2)
+        self.assertEqual(plan.plan_status(), "connected")
+
+    def test_cancel_while_fetching_models_does_not_send_a_prompt(self):
+        plan.plan_login(self.browser)
+        self.browser_thread.join(2)
+        cancelled = threading.Event()
+        def catalog(*args, **kwargs):
+            cancelled.set()
+            return {"models": [{"visibility": "list", "slug": "good"}]}
+        with patch.object(plan, "_ap_json", catalog), patch.object(plan, "_ap_request") as request:
+            with self.assertRaisesRegex(plan.PlanError, "отменена"):
+                plan.plan_generate("own note", "write briefly", cancelled)
+            request.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -68,7 +68,8 @@ QUESTION_INSTRUCTIONS = (
 )
 
 
-def build_assistant_request(mode, question, material, personal_context, profile, allow_context_in_reply=False):
+def build_assistant_request(mode, question, material, personal_context, profile, allow_context_in_reply=False,
+                            *, material_limit=QUESTION_LIMIT):
     defaults = {"reply": "Что ответить?", "analysis": "Разбери переписку.", "question": "Что здесь происходит?"}
     if mode not in defaults:
         raise ValueError("Неизвестный режим суфлёра.")
@@ -77,8 +78,8 @@ def build_assistant_request(mode, question, material, personal_context, profile,
         raise ValueError("Добавьте материал обсуждения или свой вопрос.")
     if mode == "analysis" and not material:
         raise ValueError("Для разбора нужен фрагмент обсуждения или ваш пересказ.")
-    if len(material) > QUESTION_LIMIT or len(personal_context) > MAX_CONTEXT:
-        raise ValueError(f"Материал — до {QUESTION_LIMIT} символов; личный контекст — до {MAX_CONTEXT}.")
+    if len(material) > material_limit or len(personal_context) > MAX_CONTEXT:
+        raise ValueError(f"Материал — до {material_limit} символов. Личный контекст — до {MAX_CONTEXT}.")
     data = compose_style_request(question or defaults[mode], profile)
     data.update(discussion_material=material, allow_context_in_reply=allow_context_in_reply)
     if mode != "reply" or allow_context_in_reply:

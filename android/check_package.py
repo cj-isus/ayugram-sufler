@@ -19,8 +19,10 @@ from zipfile import BadZipFile, ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 METADATA = {"__id__", "__name__", "__version__", "__app_version__", "__sdk_version__",
             "__description__", "__author__", "__category__", "__icon__", "__requirements__"}
-LOCAL_MODULES = {"plugin_plan", "plugin_core", "plugin_ui", "assistant_core", "style_profile",
-                 "plan_client", "assistant_window", "runtime"}
+LOCAL_MODULES = {"plugin_plan", "plugin_core", "plugin_ui", "sheet", "conversation", "preferences", "assistant_core", "style_profile",
+                 "plan_client", "assistant_window", "runtime", "reply_styles", "history", "history_ui", "composer_button",
+                 "chat_memory", "quick_reply", "draft_actions", "session_transport", "progress", "recommendation",
+                 "composer_actions"}
 SDK_ROOTS = {"base_plugin", "plugin_settings", "android_utils", "client_utils", "file_utils",
              "ui", "hook_utils", "extera_utils", "elyxcore", "markdown_utils", "intents", "log_utils"}
 COMPARISONS = {">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt, "==": operator.eq}

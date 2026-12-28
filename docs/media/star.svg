@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="ice" x2=".85" y2="1">
+      <stop stop-color="#b2fff6"/><stop offset=".5" stop-color="#64d8ff"/><stop offset="1" stop-color="#7a96ff"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#ice)" d="M19 6Q20 2 21 6C24 19 26 21 38 24Q42 25 38 26C26 29 24 31 21 44Q20 48 19 44C16 31 14 29 2 26Q-2 25 2 24C14 21 16 19 19 6Z"/>
+  <path fill="#e1fbff" d="M38 0Q39 9 48 10Q39 11 38 20Q37 11 28 10Q37 9 38 0Z"/>
+</svg>

@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="https://cj-isus.github.io/ayugram-sufler/">Сайт и демочат</a> ·
   <a href="#установка">Установка</a> ·
   <a href="#вход-в-chatgpt">Вход в ChatGPT</a> ·
   <a href="#возможности">Возможности</a>

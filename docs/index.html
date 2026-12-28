@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050d1a">
+  <title>Суфлёр для AyuGram — подсказки GPT в вашем стиле</title>
+  <meta name="description" content="Скачайте плагин для AyuGram Full на Android. Подбирайте ответы, редактируйте черновики и задавайте вопросы о переписке прямо в чате. Установка и вход в ChatGPT.">
+  <link rel="canonical" href="https://cj-isus.github.io/ayugram-sufler/">
+  <link rel="icon" href="media/star.svg" type="image/svg+xml">
+  <link rel="preload" as="font" href="media/onest.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:url" content="https://cj-isus.github.io/ayugram-sufler/">
+  <meta property="og:title" content="Суфлёр для AyuGram">
+  <meta property="og:description" content="Подсказки GPT в вашем стиле. Скачайте плагин и настройте его на Android.">
+  <meta property="og:image" content="https://cj-isus.github.io/ayugram-sufler/media/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Суфлёр подсказывает ответ в строке ввода AyuGram на фоне северного сияния">
+  <meta name="twitter:card" content="summary_large_image">
+  <script defer src="landing.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3v-3"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="android" viewBox="0 0 24 24"><path d="m6 5 2 3.5m10-3.5-2 3.5" stroke-width="1.55"/><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M1 18a11 11 0 0 1 22 0H1Zm6-4a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0m8 0a1.1 1.1 0 1 0 2.2 0 1.1 1.1 0 0 0-2.2 0"/></symbol>
+    <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h6v6H3zM3 15h6v6H3zM15 3h6v6h-6zM14 15v-1h3v3h-3v4m4 0h3v-3m0-4v.2"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m2 13 4 4 10-11M10 16l2 2L22 7"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></symbol>
+    <symbol id="chat" viewBox="0 0 24 24"><path d="M21 14a5 5 0 0 1-5 5h-5l-6 3v-4a5 5 0 0 1-2-4V8a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5zM8 9h8m-8 4h5"/></symbol>
+    <symbol id="style" viewBox="0 0 24 24"><path d="M3 7h10m5 0h3M3 17h3m5 0h10"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+  </svg>
+  <a href="#main" class="skip">К содержанию</a>
+  <main>
+  <div class="sky" id="top">
+    <img class="art" src="media/aurora.webp" width="1942" height="809" alt="" fetchpriority="high">
+    <header class="wrap bar">
+      <a href="#top" class="logo"><img src="media/star.svg" alt="" width="40" height="40">Суфлёр</a>
+      <nav aria-label="Основное меню">
+        <a href="#features">Возможности</a>
+        <a href="#install">Установка</a>
+        <a href="#faq">Вопросы</a>
+      </nav>
+      <a href="https://github.com/cj-isus/ayugram-sufler" class="github">GitHub <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    </header>
+    <div class="wrap hero" id="main" tabindex="-1">
+      <div class="intro">
+        <p class="platform"><svg class="icon" aria-hidden="true"><use href="#android"/></svg>AyuGram Full для Android</p>
+        <h1>Подсказки<br><span>в вашем стиле</span></h1>
+        <p class="lead">ChatGPT прямо в строке ввода AyuGram. Подберите ответ, допишите фразу или разберитесь в&nbsp;переписке, оставаясь в чате.</p>
+        <div class="actions">
+          <a class="cta" href="https://github.com/cj-isus/ayugram-sufler/releases/latest/download/sufler.plugin"><svg aria-hidden="true" class="icon"><use href="#download"/></svg>Скачать плагин</a>
+          <a class="guide" href="#install">Как установить <svg aria-hidden="true" class="icon"><use href="#chevron"/></svg></a>
+        </div>
+        <div class="meta">
+          <a href="https://github.com/cj-isus/ayugram-sufler/releases/latest">v0.9.0</a>
+          <span>sufler.plugin</span>
+          <button class="qr-open" type="button" aria-haspopup="dialog" hidden><svg aria-hidden="true" class="icon"><use href="#qr"/></svg>QR-код</button>
+        </div>
+      </div>
+      <div class="demo" role="group" aria-label="Демонстрация с вымышленной перепиской и готовыми подсказками">
+        <div class="messages">
+          <p>Сегодня обещают сияние!<span>19:42</span></p>
+          <p class="own">поехали к озеру?<span>19:43 <svg class="icon" aria-hidden="true"><use href="#check"/></svg></span></p>
+          <p>Давай! В девять заеду за тобой.<br>Возьмёшь термос?<span>19:44</span></p>
+        </div>
+        <div class="composer">
+          <svg class="icon smile" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 14a4.8 4.8 0 0 0 8 0M9 9.5v.3m6-.3v.3"/></svg>
+          <span id="suggestion" aria-live="polite" aria-atomic="true">да, с меня чай ☕</span>
+          <button id="star" type="button" aria-label="Другой вариант ответа в демочате" hidden><img width="32" height="32" src="media/star.svg" alt=""></button>
+          <noscript><img src="media/star.svg" width="30" height="30" alt=""></noscript>
+        </div>
+        <p class="try" hidden>Нажмите на звезду для другого ответа
+          <svg viewBox="0 0 46 34" aria-hidden="true"><path d="M2 30Q39 34 40 4M31 11l9-8 4 11"/></svg>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <section id="features" class="wrap section screens" aria-labelledby="features-title">
+    <div class="section-head">
+      <div>
+        <p class="label">Внутри AyuGram</p>
+        <h2 id="features-title">Одна кнопка в чате</h2>
+      </div>
+      <p>Нажмите ✦ для быстрой подсказки. Удерживайте, чтобы задать вопрос, изменить тон или добавить детали.</p>
+    </div>
+    <div class="gallery-bar">
+      <p>На скриншотах вымышленный диалог.</p>
+      <div class="arrows" hidden>
+        <button type="button" aria-label="Предыдущий скриншот"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+        <span aria-live="polite">1 / 3</span>
+        <button type="button" aria-label="Следующий скриншот"><svg class="icon" aria-hidden="true"><use href="#chevron"/></svg></button>
+      </div>
+    </div>
+    <div class="shots" role="group" aria-label="Три снимка экрана AyuGram">
+      <article>
+        <a class="shot" href="readme/quick-reply.png" aria-label="Увеличить скриншот быстрого ответа">
+          <img src="readme/quick-reply.png" width="1080" height="2400" loading="lazy" alt="Быстрый ответ в поле ввода и кнопки «Ещё вариант» и «Убрать»">
+          <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <h3>Подобрать ответ</h3>
+        <p>Оставьте поле пустым и нажмите ✦. Суфлёр предложит реплику. Вы сможете её отредактировать или выбрать другой вариант.</p>
+      </article>
+      <article>
+        <a class="shot" href="readme/draft.png" aria-label="Увеличить скриншот меню черновика">
+          <img src="readme/draft.png" width="1080" height="2400" loading="lazy" alt="Меню «Ваш текст» с тремя действиями и переключателем «Учитывать чат»">
+          <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <h3>Доработать черновик</h3>
+        <p>Наберите пару слов и нажмите ✦. «Переписать» улучшит формулировку, а «Дополнить» продолжит фразу с вашего начала.</p>
+      </article>
+      <article>
+        <a class="shot" href="readme/ask.png" aria-label="Увеличить скриншот личного ответа">
+          <img src="readme/ask.png" width="1080" height="2400" loading="lazy" alt="Ответ на личный вопрос отображается отдельно от переписки">
+          <svg class="icon" aria-hidden="true"><use href="#expand"/></svg>
+        </a>
+        <h3>Спросить у GPT</h3>
+        <p>Напишите «На чём мы остановились?» и выберите «Попросить Суфлёра». Включите «Учитывать чат». Ответ откроется отдельно.</p>
+      </article>
+    </div>
+    <div class="extras">
+      <div>
+        <svg class="icon" aria-hidden="true"><use href="#style"/></svg>
+        <h3>Свой тон для каждого чата</h3>
+        <p>Суфлёр учитывает ваши фразы и отправленные правки отдельно в каждом диалоге. Длину и тон можно задать вручную.</p>
+      </div>
+      <div>
+        <svg class="icon" aria-hidden="true"><use href="#chat"/></svg>
+        <h3>До 1 000 сообщений</h3>
+        <p>По умолчанию в контекст попадает до 100 сообщений, включая готовые расшифровки голосовых. Объём истории можно изменить.</p>
+      </div>
+      <div>
+        <svg class="icon" aria-hidden="true"><use href="#lock"/></svg>
+        <h3>Отправляете только вы</h3>
+        <p>Подсказка остаётся черновиком. Если вы уже печатаете, Суфлёр предложит посмотреть ответ, сохранив ваш текст.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="install section" aria-labelledby="install-title">
+    <div class="wrap split">
+      <div>
+        <p class="label">Быстрый старт</p>
+        <h2 id="install-title">Установка<br> и вход в ChatGPT</h2>
+        <p>Всё можно сделать с телефона. Понадобятся <a href="https://t.me/AyuGramReleases">AyuGram Full</a> версии 12.5.1 или новее и аккаунт ChatGPT с доступом к Codex.</p>
+        <a class="cta" href="https://github.com/cj-isus/ayugram-sufler/releases/latest/download/sufler.plugin"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Скачать плагин</a>
+        <div class="scan">
+          <img src="media/install.svg" width="111" height="111" loading="lazy" alt="QR-код этой инструкции">
+          <p>Читаете с компьютера?<br>Наведите камеру телефона на код, чтобы открыть инструкцию на Android.</p>
+        </div>
+      </div>
+      <ol>
+        <li>
+          <h3>Включите плагины</h3>
+          <p>В AyuGram Full откройте <strong>Настройки exteraGram → Плагины</strong>. Включите систему плагинов. Если этого пункта нет, проверьте версию клиента. В сборке Lite плагины недоступны.</p>
+        </li>
+        <li>
+          <h3>Откройте файл в AyuGram</h3>
+          <p>Скачайте <a href="https://github.com/cj-isus/ayugram-sufler/releases/latest/download/sufler.plugin">sufler.plugin</a>. Откройте его из «Загрузок» через AyuGram Full. Проверьте название «Суфлёр» и версию на <a href="https://github.com/cj-isus/ayugram-sufler/releases/latest">странице релиза</a>. Нажмите <strong>Установить</strong> или <strong>Обновить</strong> и включите плагин.</p>
+          <details>
+            <summary>Если установка из файла заблокирована</summary>
+            <p>Плагин получает доступ к чатам. Сверьте источник и SHA-256 файла с релизом. При сомнениях остановите установку.</p>
+            <p>Если клиенту нужно разрешение для локального файла, откройте <strong>Настройки exteraGram → Плагины → ⓘ → Неизвестные источники</strong>. После установки верните переключатель в исходное положение.</p>
+          </details>
+        </li>
+        <li id="login">
+          <h3>Войдите в ChatGPT</h3>
+          <p>Откройте <strong>Плагины → Суфлёр → Подписка ChatGPT</strong>. Нажмите <strong>Открыть вход OpenAI</strong>, войдите в свой аккаунт в браузере телефона и подтвердите доступ. Вернитесь в AyuGram.</p>
+          <details>
+            <summary>Если не удалось войти</summary>
+            <p>Проверьте, какой аккаунт выбран в браузере. Если видите «Разрешите доступ к плану», откройте вход повторно и подтвердите доступ. Если рабочее пространство запрещает подключение, уточните у администратора, разрешено ли использование плана в приложениях.</p>
+          </details>
+        </li>
+        <li>
+          <h3>Проверьте подключение</h3>
+          <p>На экране «Вход сохранён» нажмите <strong>Проверить ответ GPT</strong>. Появятся название модели и ответ на арифметический пример. Проверка использует один запрос из лимита плана без передачи переписки.</p>
+        </li>
+      </ol>
+    </div>
+    <div class="wrap first">
+      <img src="media/star.svg" width="48" height="48" alt="">
+      <div>
+        <h3>Попробуйте в Избранном</h3>
+        <p>Напишите «задерживаюсь буду минут через 10» и нажмите <strong>✦ → Переписать</strong>. Кнопка «Вернуть» восстановит ваш текст. В Избранном учёт чата для черновиков по умолчанию выключен.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="wrap section split" aria-labelledby="faq-title">
+    <div>
+      <p class="label">Подробности</p>
+      <h2 id="faq-title">Частые вопросы</h2>
+      <a class="manual" href="https://github.com/cj-isus/ayugram-sufler/blob/main/android/README.md">Полная инструкция <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a>
+    </div>
+    <div class="questions">
+      <details>
+        <summary>Подойдёт обычный Telegram?</summary>
+        <p>Для установки нужен AyuGram Full на Android с SDK плагинов 1.4.4.3 или новее. В <a href="https://t.me/AyuGramReleases">канале релизов AyuGram</a> выберите Android-сборку с пометкой full. В официальном Telegram файл .plugin установить нельзя.</p>
+      </details>
+      <details>
+        <summary>Сколько это стоит? Нужен API-ключ?</summary>
+        <p>Плагин можно скачать бесплатно, <a href="https://github.com/cj-isus/ayugram-sufler">исходный код открыт</a>. Отдельный API-ключ не нужен. Запросы используют доступ к Codex и лимиты вашего плана ChatGPT. Доступ зависит от аккаунта и правил рабочего пространства.</p>
+      </details>
+      <details>
+        <summary>Что получает OpenAI?</summary>
+        <p>Когда вы запрашиваете ответ, в OpenAI передаются задание и выбранный контекст. Он может включать сообщения, расшифровки, ваш черновик, сводку и примеры стиля. Передавайте переписку с согласия участников.</p>
+        <p>Включите <strong>Плагины → Суфлёр → Проверять каждый запрос</strong>, чтобы просмотреть данные перед отправкой. Если хотите отредактировать только черновик, выключите «Учитывать чат».</p>
+      </details>
+      <details>
+        <summary>Как Суфлёр запоминает мой стиль?</summary>
+        <p>Плагин сравнивает варианты ответа и учитывает ваши отправленные правки на телефоне. Сводки и особенности стиля хранятся в зашифрованном виде отдельно для каждого аккаунта, чата и темы.</p>
+        <p>В разделе «Как отвечать» можно отключить обучение на правках. Для удаления ранее сохранённых сводок нажмите «Очистить память чатов» в настройках Суфлёра.</p>
+      </details>
+      <details>
+        <summary>Как разобрать спор или задать свой контекст?</summary>
+        <p>Удерживайте ✦ и выберите «Разбор». Суфлёр сопоставит аргументы и отметит, что стоит уточнить. В режиме «Ответ» добавьте свои детали, например «мы уже созвонились, предложи пятницу». Факты и выводы лучше перепроверить.</p>
+      </details>
+      <details>
+        <summary>Как учитываются голосовые и история?</summary>
+        <p>Суфлёр читает готовые расшифровки. Аудиофайлы в модель не отправляются. Если текста ещё нет, сначала расшифруйте голосовое в клиенте.</p>
+        <p>В разделе «Быстрый доступ» задайте «Объём истории» от 1 до 1 000. Это верхняя граница. Сообщений может быть меньше, если в чате мало доступного текста. При продолжении диалога используются новые реплики, а после перерыва — ещё и краткая сводка.</p>
+      </details>
+      <details>
+        <summary>Где настроить звёздочку и отключить ChatGPT?</summary>
+        <p>В разделе <strong>Плагины → Суфлёр → Быстрый доступ</strong> можно скрыть ✦, изменить действия для пустого поля и черновика, время показа кнопок и глубину рассуждений.</p>
+        <p>Чтобы выйти из аккаунта, откройте <strong>Подписка ChatGPT → Отключить</strong> и подтвердите действие.</p>
+      </details>
+    </div>
+  </section>
+  </main>
+  <footer>
+    <div class="wrap bar">
+      <a class="logo" href="#top" aria-label="Суфлёр, наверх"><img src="media/star.svg" alt="" width="38" height="38">Суфлёр</a>
+      <nav aria-label="Ссылки проекта">
+        <a href="https://github.com/cj-isus/ayugram-sufler/releases/latest">Что нового</a>
+        <a href="https://github.com/cj-isus/ayugram-sufler/issues">Сообщить об ошибке</a>
+        <a href="https://github.com/cj-isus/ayugram-sufler">GitHub</a>
+      </nav>
+      <a class="cta" href="https://github.com/cj-isus/ayugram-sufler/releases/latest/download/sufler.plugin"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Скачать плагин</a>
+    </div>
+  </footer>
+  <dialog id="qr-dialog" aria-labelledby="qr-title">
+    <form method="dialog"><button aria-label="Закрыть" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></form>
+    <h2 id="qr-title">Открыть на телефоне</h2>
+    <img src="media/install.svg" width="259" height="259" loading="lazy" alt="QR-код раздела установки">
+    <p>Наведите камеру телефона на код. Откроется инструкция со ссылкой на плагин.</p>
+  </dialog>
+  <dialog id="photo" aria-label="Скриншот AyuGram">
+    <form method="dialog"><button aria-label="Закрыть скриншот" autofocus><svg class="icon" aria-hidden="true"><use href="#cross"/></svg></button></form>
+    <img alt="">
+  </dialog>
+</body>
+</html>

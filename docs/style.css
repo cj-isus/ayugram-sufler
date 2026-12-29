@@ -196,7 +196,8 @@ h1 span {
   box-shadow: 0 0 40px #81e3ff30, 0 16px 46px #04153478;
 }
 .smile { color: #9bb5d2; font-size: 1.15em; stroke-width: 1.6 }
-.composer span { flex: 1 }
+.composer span { flex: 1; min-width: 0 }
+.clip { width: 1.55rem; height: 1.55rem; margin-inline-end: .35rem; color: #c5d9ef }
 #star {
   background: #264e79;
   display: grid;
@@ -216,7 +217,7 @@ h1 span {
   justify-content: end;
   align-items: end;
   gap: .6rem;
-  padding-right: 1.65rem;
+  padding-inline-end: calc(3.6rem + .75em);
   font-size: .87rem;
   font-weight: 500;
   text-shadow: 0 1px 5px #010b1f, 0 1px 12px #010b1f;
@@ -284,6 +285,11 @@ h3 + p { margin-top: .65rem }
 }
 .split { display: grid; grid-template-columns: 40% 53%; justify-content: space-between; align-items: start }
 .split h2 + p { margin-block: 1.4rem 1.75rem; max-width: 24rem; font-size: 1.065rem }
+.update { max-width: 25rem; margin-top: 2rem; padding-inline-start: 1.1rem; border-inline-start: 2px solid #73d1ff75 }
+.update h3 { font-size: 1.1rem }
+.update a { display: inline-flex; gap: .45em; align-items: center; text-decoration: none }
+.update .icon { width: 1em }
+.update p { margin-top: .55rem; color: var(--sub); text-wrap: pretty }
 .scan { display: flex; align-items: center; gap: 1rem; max-width: 24rem; margin-top: 2.4rem; font-size: .95rem }
 .scan img { border-radius: .65rem }
 ol { list-style: none; padding: 0; counter-reset: step }
@@ -402,7 +408,7 @@ dialog h2 { font-size: 1.55rem }
   .actions { gap: .4rem 1rem }
   .cta, .guide { font-size: .98rem }
   .cta { padding: .8rem 1rem; min-height: 3.2rem }
-  .try { font-size: .8rem; padding-right: 1.35rem }
+  .try { font-size: .8rem }
   .platform { font-size: .9rem }
   .bar { gap: 1rem }
   nav { font-size: .92rem; gap: 1rem }
@@ -481,7 +487,7 @@ dialog h2 { font-size: 1.55rem }
   .actions .cta { width: 100% }
   .meta > * { min-height: 2.25rem }
   .demo { font-size: .93rem }
-  .try { font-size: .75rem }
+  .try { font-size: .75rem; padding-inline-end: 4rem }
   .try svg { width: 1.75rem }
   .composer { padding-left: .75em; gap: .5em }
   .composer .smile { display: none }

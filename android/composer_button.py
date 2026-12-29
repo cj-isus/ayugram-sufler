@@ -1,4 +1,6 @@
 """A detachable action inside ChatActivityEnterView. No key, text or send hooks."""
+from math import ceil
+
 from android_utils import OnLongClickListener
 
 
@@ -32,6 +34,29 @@ class _ComposerLayout(dynamic_proxy(View.OnLayoutChangeListener)):
         self.slot.schedule()
 
 
+def _attachment_control(composer, parent):
+    """Find the direct child sharing the editor's coordinate system.
+
+    Some clients wrap the clip, bot and notification buttons in one row.
+    Others keep the clip in the editor even when they collapse that row.
+    """
+    try:
+        view = composer.getAttachButton()
+        # Only inspect the local hierarchy. The composer itself may be an SDK
+        # wrapper which a Java View cannot compare with Object.equals().
+        for _ in range(4):
+            if view is None:
+                break
+            owner = view.getParent()
+            if owner == parent:
+                return view
+            view = owner
+    except Exception:
+        # Older hosts do not all expose getAttachButton.
+        pass
+    return None
+
+
 class _ComposerSlot:
     """Track only the space this button reserved. Telegram owns the other margins."""
     def __init__(self, plugin, fragment, composer, field):
@@ -40,6 +65,11 @@ class _ComposerSlot:
         self.composer = composer
         self.field = field
         self.parent = field.getParent()
+        self.attachment = _attachment_control(composer, self.parent)
+        self.watched = (self.field, self.parent, self.composer)
+        if self.attachment is not None:
+            self.watched += (self.attachment,)
+        self.settle = _Runnable(self.sync)
         self.pending = self.removed = False
         self.quick = None
         self.spinner = None
@@ -71,7 +101,7 @@ class _ComposerSlot:
         params.rightMargin = self.base
         self.icon.setVisibility(View.GONE)
         self.parent.addView(self.icon, self.parent.indexOfChild(self.field) + 1, params)
-        for view in (self.field, self.parent, self.composer):
+        for view in self.watched:
             view.addOnLayoutChangeListener(self.listener)
         self.schedule()
         return True
@@ -81,6 +111,27 @@ class _ComposerSlot:
             return
         self.pending = True
         self.field.post(_Runnable(self.sync))
+        if self.attachment is not None:
+            # Alpha and translation animations can finish without another layout.
+            self.field.removeCallbacks(self.settle)
+            self.field.postDelayed(self.settle, 300)
+
+    def _button_margin(self, width):
+        control = self.attachment
+        if control is None or control.getParent() != self.parent:
+            # Without a reliable anchor keep one native action slot free.
+            return max(self.base, self.size)
+        if control.getVisibility() != View.VISIBLE:
+            return self.base
+        if control.getAlpha() <= 0:
+            return self.base
+        if control.getWidth() <= 0:
+            # A newly visible attachment row might not have been laid out yet.
+            return max(self.base, self.size, control.getMeasuredWidth())
+        # Reserve the entire hit rectangle, including a leftward translation.
+        # Never move into the native slot as the clip slides out to the right.
+        left = control.getLeft() + min(0, control.getTranslationX())
+        return max(self.base, ceil(width - self.parent.getPaddingRight() - left))
 
     def sync(self):
         self.pending = False
@@ -94,24 +145,29 @@ class _ComposerSlot:
             if lp.rightMargin != self.reserved:
                 self.base = lp.rightMargin
                 self.reserved = None
-            room = self.parent.getWidth() - lp.leftMargin - self.base
+            width = self.parent.getWidth()
+            inset = self._button_margin(width)
+            # Keep space for the cursor. A plain 48dp reservation is ambiguous:
+            # after clearing a draft, Telegram's own 4dp + 48dp looks identical.
+            reserve = inset + self.size + round(3 * self.density)
+            room = width - self.parent.getPaddingLeft() - self.parent.getPaddingRight() - lp.leftMargin - reserve
             visible = (self.field.getVisibility() == View.VISIBLE and self.field.isEnabled() and
                        not self.composer.isRecordingAudioVideo() and not self.composer.isEditingMessage()
-                       and room >= self.size + round(76 * self.density))
-            right = self.base + self.size if visible else self.base
+                       and room >= round(76 * self.density))
+            right = reserve if visible else self.base
             self.reserved = right if visible else None
             if lp.rightMargin != right:
                 lp.rightMargin = right
                 self.field.setLayoutParams(lp)
             ip = self.icon.getLayoutParams()
-            if ip.rightMargin != self.base:
-                ip.rightMargin = self.base
+            if ip.rightMargin != inset:
+                ip.rightMargin = inset
                 self.icon.setLayoutParams(ip)
             spinner = getattr(self, "spinner", None)
             if spinner is not None:
                 sp = spinner.getLayoutParams()
-                if sp.rightMargin != self.base:
-                    sp.rightMargin = self.base
+                if sp.rightMargin != inset:
+                    sp.rightMargin = inset
                     spinner.setLayoutParams(sp)
                 spinner.setVisibility(View.VISIBLE if visible else View.GONE)
             self.icon.setVisibility(View.VISIBLE if visible else View.GONE)
@@ -160,7 +216,8 @@ class _ComposerSlot:
         _dismiss_notice(self)
         self.clear_offer()
         _cancel_quick(self)
-        for view in (self.field, self.parent, self.composer):
+        self.field.removeCallbacks(self.settle)
+        for view in self.watched:
             try:
                 view.removeOnLayoutChangeListener(self.listener)
             except Exception:

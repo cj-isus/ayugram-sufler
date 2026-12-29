@@ -9,13 +9,13 @@
   <link rel="canonical" href="https://cj-isus.github.io/ayugram-sufler/">
   <link rel="icon" href="media/star.svg" type="image/svg+xml">
   <link rel="preload" as="font" href="media/onest.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=0.9.1">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ru_RU">
   <meta property="og:url" content="https://cj-isus.github.io/ayugram-sufler/">
   <meta property="og:title" content="Суфлёр для AyuGram">
   <meta property="og:description" content="Подсказки GPT в вашем стиле. Скачайте плагин и настройте его на Android.">
-  <meta property="og:image" content="https://cj-isus.github.io/ayugram-sufler/media/share.jpg">
+  <meta property="og:image" content="https://cj-isus.github.io/ayugram-sufler/media/share.jpg?v=0.9.1">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Суфлёр подсказывает ответ в строке ввода AyuGram на фоне северного сияния">
@@ -59,7 +59,7 @@
           <a class="guide" href="#install">Как установить <svg aria-hidden="true" class="icon"><use href="#chevron"/></svg></a>
         </div>
         <div class="meta">
-          <a href="https://github.com/cj-isus/ayugram-sufler/releases/latest">v0.9.0</a>
+          <a href="#update" aria-label="Что изменилось в версии 0.9.1">v0.9.1</a>
           <span>sufler.plugin</span>
           <button class="qr-open" type="button" aria-haspopup="dialog" hidden><svg aria-hidden="true" class="icon"><use href="#qr"/></svg>QR-код</button>
         </div>
@@ -75,8 +75,9 @@
           <span id="suggestion" aria-live="polite" aria-atomic="true">да, с меня чай ☕</span>
           <button id="star" type="button" aria-label="Другой вариант ответа в демочате" hidden><img width="32" height="32" src="media/star.svg" alt=""></button>
           <noscript><img src="media/star.svg" width="30" height="30" alt=""></noscript>
+          <svg class="icon clip" viewBox="0 0 24 24" aria-hidden="true"><path d="m20.5 11.5-9 9a6 6 0 0 1-8.5-8.5l9.5-9.5a4 4 0 0 1 5.66 5.66l-9.5 9.5a2 2 0 0 1-2.83-2.83L15 5.66"/></svg>
         </div>
-        <p class="try" hidden>Нажмите на звезду для другого ответа
+        <p class="try" hidden>Нажмите ✦ для другого ответа
           <svg viewBox="0 0 46 34" aria-hidden="true"><path d="M2 30Q39 34 40 4M31 11l9-8 4 11"/></svg>
         </p>
       </div>
@@ -151,6 +152,11 @@
         <h2 id="install-title">Установка<br> и вход в ChatGPT</h2>
         <p>Всё можно сделать с телефона. Понадобятся <a href="https://t.me/AyuGramReleases">AyuGram Full</a> версии 12.5.1 или новее и аккаунт ChatGPT с доступом к Codex.</p>
         <a class="cta" href="https://github.com/cj-isus/ayugram-sufler/releases/latest/download/sufler.plugin"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Скачать плагин</a>
+        <div class="update" id="update">
+          <h3><a href="https://github.com/cj-isus/ayugram-sufler/releases/tag/v0.9.1">Что нового в 0.9.1 <svg class="icon" aria-hidden="true"><use href="#external"/></svg></a></h3>
+          <p>Звёздочка и индикатор ответа теперь занимают отдельное место слева от скрепки. Если в узком окне ✦ скрылась, откройте «Суфлёр» через меню чата.</p>
+          <p>Уже пользуетесь плагином? Откройте новый файл в AyuGram и нажмите <strong>Обновить</strong>.</p>
+        </div>
         <div class="scan">
           <img src="media/install.svg" width="111" height="111" loading="lazy" alt="QR-код этой инструкции">
           <p>Читаете с компьютера?<br>Наведите камеру телефона на код, чтобы открыть инструкцию на Android.</p>

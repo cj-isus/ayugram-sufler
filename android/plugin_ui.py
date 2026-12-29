@@ -2,7 +2,7 @@ __id__ = "sufler"
 __name__ = "Суфлёр"
 __description__ = "Ответы в вашем стиле, вопросы и разбор переписки."
 __author__ = "Суфлёр"
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 __icon__ = "exteraPlugins/1"
 __app_version__ = ">=12.5.1"
 __sdk_version__ = ">=1.4.4.3"
@@ -194,6 +194,13 @@ class _PrompterPanel:
         self.plugin = plugin
         self.fragment = fragment
         self.key = None if settings else _chat_key(fragment)
+        self.reply_mid = -1
+        if not settings:
+            try:
+                self.reply_mid = _quick_target_id(fragment, self.key[1])
+            except Exception:
+                # The panel can still offer copying when the reply target is unreadable.
+                pass
         self.activity = fragment.getParentActivity()
         if self.activity is None:
             raise ValueError("Окно закрыто.")
@@ -864,6 +871,11 @@ class _PrompterPanel:
             self.close()
             return
         try:
+            if self.reply_mid < 0 or _quick_target_id(self.fragment, self.key[1]) != self.reply_mid:
+                ui = self.page("Сообщение для ответа изменилось", back)
+                ui.label(ui.body, text, top=8, size=16)
+                ui.action("Скопировать", lambda: self.copy(text))
+                return
             field = self.composer()
             if field is None:
                 raise ValueError()
@@ -872,7 +884,7 @@ class _PrompterPanel:
             position = field.getSelectionEnd()
             if position < 0:
                 position = editable.length()
-            if existing and (existing, position) != expected:
+            if (existing or expected is not None) and (existing, position) != expected:
                 ui = self.page("Ваш черновик", back)
                 ui.label(ui.body, "Новый текст добавится в позицию курсора.", color=ui.muted, size=15, top=8)
                 ui.label(ui.body, text, size=16, top=14)
@@ -883,10 +895,21 @@ class _PrompterPanel:
                 ui.action("Добавить в черновик", lambda: self.insert(text, back, (existing, position)))
                 return
             # The Android selection and Editable offsets are both in UTF-16 code units.
+            original = _EditorState(field, existing)
             if replace and self.draft == existing and existing:
+                intended = text
                 editable.replace(0, editable.length(), text)
             else:
+                raw = existing.encode("utf-16-le")
+                offset = 2 * position
+                if offset > len(raw):
+                    raise ValueError()
+                intended = raw[:offset].decode("utf-16-le") + text + raw[offset:].decode("utf-16-le")
                 editable.insert(position, text)
+            if str(editable) != intended:
+                if str(editable) != existing:
+                    original.restore(field)
+                raise ValueError()
         except Exception:
             ui = self.page("Черновик недоступен", back)
             ui.label(ui.body, text, top=8, size=16)

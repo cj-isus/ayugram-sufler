@@ -130,6 +130,9 @@ class _DraftJob(_QuickJob):
         return self.compose_result(answer), self.count, "separate"
 
     def deliver(self, reply, added, transport):
+        self.present(reply)
+
+    def present(self, reply):
         # A reviewed batch must not live for the lifetime of the Undo/Show button.
         self.batch = None
         def show():
@@ -174,7 +177,9 @@ class _DraftJob(_QuickJob):
                 original.restore(slot.field)
                 _clear_recommendations(slot.plugin, self.key)
         label = {"rewrite": "Текст переписан", "extend": "Текст дополнен", "ask": "Ответ вставлен"}
-        _after_insert(self, reply, label[self.mode], undo, lambda: self.apply(reply))
+        # Recheck the visible history on redo, just as on the initial delivery.
+        repeat = self.apply if self.mode == "ask" else self.present
+        _after_insert(self, reply, label[self.mode], undo, lambda: repeat(reply))
 
 
 class _DraftMenu:

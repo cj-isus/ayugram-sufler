@@ -11,6 +11,7 @@ def _set_thinking(slot, enabled):
         spinner = ProgressBar(slot.fragment.getParentActivity())
         spinner.setClickable(False)
         spinner.setFocusable(False)
+        spinner.setVisibility(slot.icon.getVisibility())
         spinner.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO)
         spinner.setIndeterminateTintList(ColorStateList.valueOf(slot.tint))
         params = FrameLayout.LayoutParams(slot.size, slot.size, Gravity.RIGHT | Gravity.BOTTOM)

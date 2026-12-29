@@ -867,6 +867,7 @@ class PluginTest(unittest.TestCase):
         slot.plugin = self.plugin
         slot.parent = Mock()
         slot.parent.getWidth.return_value = 360
+        slot.parent.getPaddingLeft.return_value = slot.parent.getPaddingRight.return_value = 0
         slot.field, slot.composer, slot.icon, slot.listener = self.field, self.composer, Mock(), Mock()
         slot.field.getParent.return_value = slot.icon.getParent.return_value = slot.parent
         slot.field.getVisibility.return_value = self.ui.View.VISIBLE
@@ -874,20 +875,22 @@ class PluginTest(unittest.TestCase):
         ip = SimpleNamespace(rightMargin=0)
         slot.field.getLayoutParams.return_value = lp
         slot.icon.getLayoutParams.return_value = ip
-        slot.density, slot.size, slot.base, slot.reserved, slot.removed = 1, 44, 94, None, False
+        slot.density, slot.size, slot.base, slot.reserved, slot.removed = 1, 48, 94, None, False
+        slot.attachment, slot.settle = None, Mock()
+        slot.watched = (slot.field, slot.parent, slot.composer)
         slot.sync()
-        self.assertEqual((lp.rightMargin, ip.rightMargin), (138, 94))
+        self.assertEqual((lp.rightMargin, ip.rightMargin), (145, 94))
         slot.sync()
-        self.assertEqual(lp.rightMargin, 138)
+        self.assertEqual(lp.rightMargin, 145)
         lp.rightMargin = 48
         slot.sync()
-        self.assertEqual((lp.rightMargin, ip.rightMargin), (92, 48))
+        self.assertEqual((lp.rightMargin, ip.rightMargin), (99, 48))
         slot.composer.isRecordingAudioVideo.return_value = True
         slot.sync()
         self.assertEqual(lp.rightMargin, 48)
         slot.composer.isRecordingAudioVideo.return_value = False
         slot.sync()
-        self.assertEqual(lp.rightMargin, 92)
+        self.assertEqual(lp.rightMargin, 99)
         slot.remove()
         slot.remove()
         slot.parent.removeView.assert_called_once_with(slot.icon)
@@ -1137,6 +1140,88 @@ class PluginTest(unittest.TestCase):
         self.field.getText.return_value.insert.assert_not_called()
         self.assertIsNone(self.plugin.panel)
 
+    def test_panel_rejects_changed_reply_target(self):
+        self.fragment.getReplyMessage.return_value = make_message(24, "другая ветка")
+        self.panel.insert("по старой теме", Mock())
+        self.field.getText.return_value.insert.assert_not_called()
+
+    def test_panel_cleared_draft_invalidates_old_confirmation(self):
+        editable = self.field.getText.return_value
+        editable.__str__.return_value = "начну сам"
+        self.panel.insert("подсказка", Mock())
+        editable.__str__.return_value = ""
+        self.sheet.action.call_args.args[1]()
+        editable.insert.assert_not_called()
+
+    def test_panel_clipped_replace_restores_draft_and_selection(self):
+        self.quick_slot("🙂 план")
+        self.plugin.panel = self.panel
+        self.panel.draft = "🙂 план"
+        self.field.getSelectionStart.return_value = 2
+        self.field.getSelectionEnd.return_value = 7
+        editable = self.field.getText.return_value
+        replace = editable.replace.side_effect
+        editable.replace.side_effect = lambda a, b, text: replace(a, b, text[:7])
+        self.panel.insert("длинная формулировка", Mock())
+        next(c.args[2] for c in self.sheet.button.call_args_list
+             if c.args[1] == "Заменить исходный текст")()
+        self.assertEqual(str(editable), "🙂 план")
+        self.field.setSelection.assert_called_with(2, 7)
+        self.assertEqual(self.sheet.action.call_args.args[0], "Скопировать")
+
+    def test_panel_clipped_insert_restores_both_sides_of_cursor(self):
+        self.quick_slot("🙂 план")
+        self.plugin.panel = self.panel
+        self.field.getSelectionEnd.return_value = 2
+        editable = self.field.getText.return_value
+        def clip(pos, text):
+            editable.__str__.return_value = "🙂" + text[:1] + " план"
+            editable.length.return_value = 8
+        editable.insert.side_effect = clip
+        self.panel.insert(" новый", Mock())
+        self.sheet.action.call_args.args[1]()
+        self.assertEqual(str(editable), "🙂 план")
+        self.assertEqual(self.sheet.action.call_args.args[0], "Скопировать")
+
+    def test_panel_append_after_emoji_uses_utf16_units(self):
+        editable = self.field.getText.return_value
+        editable.__str__.return_value = "🙂 план"
+        self.field.getSelectionEnd.return_value = 2
+        def append(pos, text):
+            editable.__str__.return_value = "🙂" + text + " план"
+        editable.insert.side_effect = append
+        self.panel.insert(" новый", Mock())
+        self.sheet.action.call_args.args[1]()
+        editable.insert.assert_called_once_with(2, " новый")
+        editable.replace.assert_not_called()
+        self.assertEqual(str(editable), "🙂 новый план")
+        self.assertTrue(self.panel.closed)
+
+    def test_contextual_redo_after_new_message_requires_review(self):
+        slot = self.quick_slot("я уточню")
+        with patch.object(self.ui, "_visible_head", return_value=42) as head, \
+                patch.object(self.ui, "_show_notice", return_value=True) as notice:
+            slot.quick = self.ui._DraftJob(slot, "rewrite", True)
+            slot.quick.finish(("Уточню расписание", 2, "local"))
+            notice.call_args.args[3]()
+            head.return_value = 43
+            notice.call_args.args[3]()
+            self.assertEqual(str(self.field.getText.return_value), "я уточню")
+            self.assertIn("draft_result", self.plugin.open_panel.call_args.kwargs)
+
+    def test_model_errors_keep_draft_and_release_busy_state(self):
+        slot = self.quick_slot("проверю")
+        with patch.object(self.ui, "plan_status", return_value="connected"):
+            for error in (self.ui.PlanError("сбой модели"), ValueError("внутренние данные")):
+                slot.quick = job = self.ui._DraftJob(slot, "rewrite", False)
+                with patch.object(job, "generate", side_effect=error):
+                    job.run()
+                self.assertIsNone(slot.quick)
+                self.assertEqual(str(self.field.getText.return_value), "проверю")
+                self.assertNotIn("внутренние данные", self.ui._quick_bulletin.call_args.args[1])
+                self.field.getText.return_value.replace.assert_not_called()
+                self.composer.sendMessage.assert_not_called()
+
     def test_existing_draft_requires_confirmation_and_rechecks_after_changes(self):
         editable = self.field.getText.return_value
         editable.__str__.return_value = "Начало"
@@ -1146,8 +1231,12 @@ class PluginTest(unittest.TestCase):
         editable.__str__.return_value = "Другой"
         self.sheet.action.call_args.args[1]()
         editable.insert.assert_not_called()
+        def append(pos, text):
+            editable.__str__.return_value = str(editable) + text
+        editable.insert.side_effect = append
         self.sheet.action.call_args.args[1]()
         editable.insert.assert_called_once_with(6, " Ответ")
+        self.assertEqual(str(editable), "Другой Ответ")
         self.assertTrue(self.panel.closed)
 
     def test_preserve_original_on_unstructured_analysis_and_extract_separate_choices(self):
@@ -1212,6 +1301,8 @@ class PluginTest(unittest.TestCase):
         self.plugin.set_setting.assert_not_called()
 
     def test_only_unchanged_imported_draft_can_be_replaced(self):
+        self.quick_slot("Было")
+        self.plugin.panel = self.panel
         editable = self.field.getText.return_value
         editable.__str__.return_value = "Было"
         editable.length.return_value = 4
@@ -1222,6 +1313,8 @@ class PluginTest(unittest.TestCase):
         editable.replace.assert_not_called()
         replace()
         editable.replace.assert_called_once_with(0, 4, "Стало")
+        self.assertEqual(str(editable), "Стало")
+        self.assertTrue(self.panel.closed)
         editable.insert.assert_not_called()
 
     def test_delayed_result_is_ignored_when_cancelled_or_chat_changes(self):
